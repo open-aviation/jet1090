@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -643,6 +643,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#receiver-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Receiver statistics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#live-stream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -801,6 +812,17 @@
     <span class="md-ellipsis">
       
         REST API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#receiver-statistics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Receiver statistics
       
     </span>
   </a>
@@ -1025,6 +1047,64 @@ JSON round-trips preserve the JSON, not necessarily the in-memory payload.</p>
 <p>By default, all the history remains accessible until the program exits but this behaviour can drain your RAM memory quickly if you see many aircraft. You can use the <code>--history-expire</code> parameter to limit the history to a number of minutes before the current time.</p>
 <p>You can also completely deactivate the storing of messages with the <code>--history-expire 0</code> option.</p>
 </div>
+<h2 id="receiver-statistics">Receiver statistics<a class="headerlink" href="#receiver-statistics" title="Permanent link">&para;</a></h2>
+<p>For SDR and IQ file sources, each sensor returned by <code>/sensors</code> has a <code>demod</code>
+field, updated for every second of signal (counted in samples, so that file
+replays give the same figures as live receivers). Levels are in dBFS, on the
+same scale as the <code>rssi</code> of messages.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timestamp</code>, <code>duration</code></td>
+<td>end and duration of the window, in seconds</td>
+</tr>
+<tr>
+<td><code>noise_floor</code></td>
+<td>median sample power (dBFS)</td>
+</tr>
+<tr>
+<td><code>clipped</code></td>
+<td>fraction of samples with I or Q above 98% of full scale</td>
+</tr>
+<tr>
+<td><code>signal</code></td>
+<td><code>p10</code>, <code>p50</code>, <code>p90</code> and <code>max</code> level of accepted messages (dBFS)</td>
+</tr>
+<tr>
+<td><code>snr</code></td>
+<td>median message level above the noise floor (dB)</td>
+</tr>
+<tr>
+<td><code>strong_signals</code></td>
+<td>messages above -3 dBFS: if many, the gain is probably too high</td>
+</tr>
+<tr>
+<td><code>preambles_detected</code>, <code>preambles_retained</code></td>
+<td>preambles found, then kept after the signal-to-noise and pulse checks</td>
+</tr>
+<tr>
+<td><code>messages</code>, <code>message_rate</code></td>
+<td>messages passing CRC and address validation, in total and per second</td>
+</tr>
+<tr>
+<td><code>cpu_load</code></td>
+<td>demodulation time over signal duration: above 1, the receiver cannot keep up</td>
+</tr>
+<tr>
+<td><code>sample_deficit</code></td>
+<td>live receivers only: samples missing since the start, estimated against the system clock</td>
+</tr>
+</tbody>
+</table>
+<p>Messages from these sources also have a <code>snr</code> field in their metadata: the
+signal level (<code>rssi</code>) above the noise floor of the last second, in dB. It is
+absent during the first second of signal.</p>
 <h2 id="live-stream">Live stream<a class="headerlink" href="#live-stream" title="Permanent link">&para;</a></h2>
 <p>The <code>/stream</code> endpoint pushes every decoded message as it arrives, in the same JSON format as the <code>.jsonl</code> output and the Redis feed. It uses server-sent events, so any browser can consume it without extra libraries:</p>
 <div class="language-javascript highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">EventSource</span><span class="p">(</span><span class="s2">"http://localhost:8080/stream"</span><span class="p">);</span>
@@ -1037,6 +1117,11 @@ JSON round-trips preserve the JSON, not necessarily the in-memory payload.</p>
 <h2 id="redis-pubsub">Redis pub/sub<a class="headerlink" href="#redis-pubsub" title="Permanent link">&para;</a></h2>
 <p>If the <code>--redis-url</code> is set, all messages are sent to the Redis pub/sub instance.</p>
 <p>The default topic is <code>jet1090</code> but it can be overridden with the <code>--redis-topic</code> option.</p>
+<p>Receiver statistics of SDR and IQ file sources (see above) are published once
+per second and per sensor on a second topic, the message topic followed by
+<code>:sensors</code> (<code>jet1090:sensors</code> by default):</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"serial"</span><span class="p">:</span><span class="w"> </span><span class="mi">8329717093191567226</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"demod"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"noise_floor"</span><span class="p">:</span><span class="w"> </span><span class="mf">-45.15</span><span class="p">,</span><span class="w"> </span><span class="nt">"snr"</span><span class="p">:</span><span class="w"> </span><span class="mf">19.9</span><span class="p">,</span><span class="w"> </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">}}</span>
+</code></pre></div>
 <p>The main loop pipelines up to 16 messages or 64 KiB of combined JSON payloads,
 with a 5 ms collection deadline from the first message. There is no separate
 publication task or additional queue. A larger individual payload is sent whole
