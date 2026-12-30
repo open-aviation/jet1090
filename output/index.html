@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -621,6 +621,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#output-as-parquet-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output as Parquet files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output as Parquet files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#convert-existing-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert existing captures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#df11-interrogator-identifiers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -793,6 +821,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-as-parquet-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output as Parquet files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output as Parquet files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#convert-existing-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert existing captures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1007,6 +1063,125 @@ loss may leave an unfinished final frame. <code>decode1090</code> also supports 
 </div>
 </div>
 </div>
+<h2 id="output-as-parquet-files">Output as Parquet files<a class="headerlink" href="#output-as-parquet-files" title="Permanent link">&para;</a></h2>
+<p>The <code>--output-parquet</code> option writes messages in a directory of
+<a href="https://parquet.apache.org/">Parquet</a> files, a compressed columnar format which
+many tools can query like a database, without any server:</p>
+<div class="language-sh highlight"><pre><span></span><code>jet1090<span class="w"> </span>--output-parquet<span class="w"> </span>~/adsb<span class="w"> </span>ws://localhost:9876/1234
+</code></pre></div>
+<p>A new file starts every minute, in one folder per (UTC) day. Shortly after each
+hour, the files of the previous hour are merged into a single one:</p>
+<div class="language-text highlight"><pre><span></span><code>adsb/date=2026-12-29/20261229T09Z.parquet
+adsb/date=2026-12-29/20261229T100000Z.parquet
+adsb/date=2026-12-29/20261229T100100Z.parquet
+adsb/date=2026-12-29/20261229T100200Z.parquet.part
+</code></pre></div>
+<p>The <code>.part</code> file is being written: it is not readable before it is complete, and
+remains unusable after a crash or a power loss. Combine this option with
+<code>--output</code> if you cannot afford to lose the last minute, or if you need to
+follow messages as they arrive. Existing files are never overwritten.</p>
+<p>Use <code>--parquet-interval</code> to change the duration of the small files, in seconds
+(60 by default). It must divide an hour: 10, 300, 3600, etc.</p>
+<p>Files left by a previous run are merged as well when jet1090 starts again. A
+query running at the very moment when files are merged may fail, or count
+messages twice: run it again.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="duckdb" name="__tabbed_2" type="radio" /><input id="polars-python_1" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="duckdb">DuckDB</label><label for="polars-python_1">Polars (Python)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-sql highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">timestamp</span><span class="p">,</span><span class="w"> </span><span class="n">altitude</span><span class="p">,</span><span class="w"> </span><span class="n">groundspeed</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s1">'adsb/**/*.parquet'</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">icao24</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'484175'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="nb">date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'2026-12-29'</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">timestamp</span><span class="p">;</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="n">df</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">pl</span><span class="o">.</span><span class="n">scan_parquet</span><span class="p">(</span><span class="s2">"adsb/**/*.parquet"</span><span class="p">,</span> <span class="n">hive_partitioning</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"icao24"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"484175"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>There is one row per message, with the following columns:</p>
+<table>
+<thead>
+<tr>
+<th>columns</th>
+<th>description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timestamp</code></td>
+<td>UTC, with a precision of 1 µs</td>
+</tr>
+<tr>
+<td><code>frame</code></td>
+<td>the raw message (binary)</td>
+</tr>
+<tr>
+<td><code>icao24</code>, <code>df</code>, <code>bds</code></td>
+<td><code>bds</code> is comma-separated (<code>50,60</code>) if a Comm-B reply is ambiguous</td>
+</tr>
+<tr>
+<td><code>tisb</code></td>
+<td>type of DF18 message, e.g. <code>ADSB_ES_NT</code> or <code>TISB_FINE</code></td>
+</tr>
+<tr>
+<td><code>callsign</code>, <code>squawk</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>latitude</code>, <code>longitude</code>, <code>altitude</code></td>
+<td>degrees, feet</td>
+</tr>
+<tr>
+<td><code>groundspeed</code>, <code>track</code>, <code>vertical_rate</code></td>
+<td>knots, degrees, feet/min</td>
+</tr>
+<tr>
+<td><code>ias</code>, <code>tas</code>, <code>mach</code>, <code>heading</code>, <code>roll</code></td>
+<td>knots, degrees</td>
+</tr>
+<tr>
+<td><code>vrate_barometric</code>, <code>vrate_inertial</code></td>
+<td>feet/min, from BDS 6,0</td>
+</tr>
+<tr>
+<td><code>selected_altitude</code></td>
+<td>feet</td>
+</tr>
+<tr>
+<td><code>selected_altitude_fms</code></td>
+<td>feet, from BDS 4,0</td>
+</tr>
+<tr>
+<td><code>nacp</code></td>
+<td>navigation accuracy category for position</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>list of receptions: timestamps, <code>rssi</code>, <code>snr</code>, <code>serial</code>, <code>name</code></td>
+</tr>
+</tbody>
+</table>
+<p>The metadata of each file contains <code>jet1090.version</code> and <code>jet1090.schema_version</code>
+(currently 1).</p>
+<p>Other decoded fields are only available in the JSON output, but they can be
+decoded again from <code>frame</code>.</p>
+<h3 id="convert-existing-captures">Convert existing captures<a class="headerlink" href="#convert-existing-captures" title="Permanent link">&para;</a></h3>
+<p><code>decode1090 file</code> writes the same columns if the output filename ends in
+<code>.parquet</code>. It accepts the same inputs (plain or compressed JSONL, Beast CSV) and
+options as for JSONL output:</p>
+<div class="language-sh highlight"><pre><span></span><code>decode1090<span class="w"> </span>file<span class="w"> </span>capture.jsonl.zst<span class="w"> </span>--reference<span class="w"> </span>LFBO<span class="w"> </span>--output<span class="w"> </span>capture.parquet
+</code></pre></div>
+<p>The result is a single file, with messages in the order of the input unless
+<code>--input-order=false</code> is set. Messages are decoded again, so provide the same
+reference as in the original recording.</p>
 <h2 id="df11-interrogator-identifiers">DF11 interrogator identifiers<a class="headerlink" href="#df11-interrogator-identifiers" title="Permanent link">&para;</a></h2>
 <p>DF11 <code>interrogator</code> is a flat string, shared with uplink1030:</p>
 <ul>
@@ -1144,7 +1319,7 @@ two seconds; a timeout reports unacknowledged messages, which may already
 have reached Redis, and produces an unsuccessful exit. This covers accepted JSON
 output, not every upstream radio frame still in a source or deduplication buffer.</p>
 <p>You may run a Redis server as a Docker or podman instance:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="docker" name="__tabbed_2" type="radio" /><input id="podman" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="docker">Docker</label><label for="podman">podman</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="docker" name="__tabbed_3" type="radio" /><input id="podman" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="docker">Docker</label><label for="podman">podman</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="language-sh highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--rm<span class="w"> </span>--name<span class="w"> </span>redis<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>-p<span class="w"> </span><span class="m">8001</span>:8001<span class="w"> </span>redis/redis-stack:latest
