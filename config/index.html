@@ -1044,16 +1044,18 @@ jet1090<span class="w"> </span>rtlsdr://0?LFBO<span class="p">&amp;</span><span 
 <span class="n">sample_rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">6e6</span><span class="w">  </span><span class="c1"># default sample rate</span>
 </code></pre></div>
 <p><strong>Gain parameters</strong>:</p>
-<p>The Airspy uses a <em>sensitivity</em> gain mode (0–21 steps for Airspy R2, 0–100 as a
-percentage-style value). The default gain is <strong>50</strong>, which is a good middle point:</p>
+<p>The Airspy has 22 <em>sensitivity</em> gain presets (0–21). The <code>gain</code> value, from 0 to
+50, is mapped to these presets: 25 selects preset 10. The default gain is <strong>50</strong>,
+which is the maximum:</p>
 <div class="language-toml highlight"><pre><span></span><code><span class="k">[[sources]]</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Airspy"</span>
 <span class="n">airspy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">device</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
-<span class="n">gain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">           </span><span class="c1"># default; lower if you have a strong signal / overloading</span>
+<span class="n">gain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="w">           </span><span class="c1"># default and maximum; lower it if the receiver overloads</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Maximum gain and overload</p>
-<p>The maximum sensitivity gain value depends on the firmware version and Airspy model. At high gain the device can saturate near busy airports. Reduce <code>gain</code> if you see many CRC errors.</p>
+<p>Values above 50 have no further effect. At high gain the device can saturate near busy airports. Reduce <code>gain</code> if you see many CRC errors.</p>
+<p>The tuner of an Airspy may saturate before its converter: a <code>clipped</code> <a href="../output/#receiver-statistics">statistic</a> of 0 does not prove that the gain is right. Compare the <code>message_rate</code> obtained with several gains.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">External LNA and bias-tee</p>
@@ -1064,6 +1066,7 @@ percentage-style value). The default gain is <strong>50</strong>, which is a goo
 <span class="n">gain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="w">          </span><span class="c1"># lower gain when using an external LNA</span>
 <span class="n">bias_tee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">    </span><span class="c1"># power the LNA through the coax</span>
 </code></pre></div>
+<p>This puts a DC voltage on the antenna connector. It is turned off when jet1090 stops, unless the process is killed.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Per-element gains vs. <code>gain</code></p>
